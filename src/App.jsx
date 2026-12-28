@@ -77,19 +77,41 @@ const TASK_TYPES = [
   {id:"otro",      label:"Otro",                      bg:"#eef0f4", fg:"#5b5f6b"},
 ];
 
+// ── Numeración continua de meses ──
+// La tabla tasks guarda solo mes y día (sin año), así que el mes se numera de corrido
+// desde enero 2026: 1–12 = 2026, 13–24 = 2027 (13 = Ene 2027 … 24 = Dic 2027).
+const ANIO_BASE = 2026;
+const mesNumDe      = (date) => (date.getFullYear()-ANIO_BASE)*12 + date.getMonth() + 1; // Date → 1..24
+const mesCalendario = (num)  => ((num-1)%12) + 1;                    // 13 → 1 (Enero)
+const anioDe        = (num)  => ANIO_BASE + Math.floor((num-1)/12);  // 13 → 2027
+
 // Month config: which months have collaborative calendars
 const MONTHS = [
-  {num:7,  label:"Julio",      days:31, startOffset:2}, // Jul 1 = Wed
-  {num:8,  label:"Agosto",     days:31, startOffset:0}, // Aug 1 = Sat → Mon offset 0 but Sat/Sun skipped, Aug 1=Sat
-  {num:9,  label:"Septiembre", days:30, startOffset:1}, // Sep 1 = Tue
-  {num:10, label:"Octubre",    days:31, startOffset:3}, // Oct 1 = Thu
-  {num:11, label:"Noviembre",  days:30, startOffset:5}, // Nov 1 = Sun → skip to Mon
-  {num:12, label:"Diciembre",  days:31, startOffset:1}, // Dec 1 = Tue
+  {num:7,  label:"Julio",      days:31, year:2026},
+  {num:8,  label:"Agosto",     days:31, year:2026},
+  {num:9,  label:"Septiembre", days:30, year:2026},
+  {num:10, label:"Octubre",    days:31, year:2026},
+  {num:11, label:"Noviembre",  days:30, year:2026},
+  {num:12, label:"Diciembre",  days:31, year:2026},
+  {num:13, label:"Enero",      days:31, year:2027},
+  {num:14, label:"Febrero",    days:28, year:2027},
+  {num:15, label:"Marzo",      days:31, year:2027},
+  {num:16, label:"Abril",      days:30, year:2027},
+  {num:17, label:"Mayo",       days:31, year:2027},
+  {num:18, label:"Junio",      days:30, year:2027},
+  {num:19, label:"Julio",      days:31, year:2027},
+  {num:20, label:"Agosto",     days:31, year:2027},
+  {num:21, label:"Septiembre", days:30, year:2027},
+  {num:22, label:"Octubre",    days:31, year:2027},
+  {num:23, label:"Noviembre",  days:30, year:2027},
+  {num:24, label:"Diciembre",  days:31, year:2027},
 ];
+// Mes que se abre por defecto: el actual, sin salir del rango disponible
+const mesInicial = () => Math.min(MONTHS[MONTHS.length-1].num, Math.max(MONTHS[0].num, mesNumDe(new Date())));
 
-// Get day-of-week index (0=Mon..4=Fri) for a given month/day in 2026
+// Get day-of-week index (0=Mon..4=Fri) for a given month/day (mes continuo)
 function getDOW(month, day) {
-  const d = new Date(2026, month-1, day);
+  const d = new Date(ANIO_BASE, month-1, day); // mes 13+ cae solo en 2027
   const jsDay = d.getDay(); // 0=Sun,1=Mon...6=Sat
   return jsDay === 0 ? 6 : jsDay - 1; // 0=Mon..6=Sun
 }
@@ -114,7 +136,7 @@ function getGridOffset(month) {
   return 0;
 }
 
-// Feriados 2026 Chile relevantes (mes, día)
+// Feriados Chile relevantes (mes continuo, día)
 const FERIADOS = [
   {month:7, day:16, label:"Virgen del Carmen"},
   {month:8, day:15, label:"Asunción de la Virgen"},
@@ -125,6 +147,24 @@ const FERIADOS = [
   {month:11,day:1,  label:"Día de todos los santos"},
   {month:12,day:8,  label:"Inmaculada Concepción"},
   {month:12,day:25, label:"Navidad"},
+  // ── 2027 ──
+  {month:13,day:1,  label:"Año Nuevo"},
+  {month:15,day:26, label:"Viernes Santo"},
+  {month:15,day:27, label:"Sábado Santo"},
+  {month:17,day:1,  label:"Día del Trabajo"},
+  {month:17,day:21, label:"Glorias Navales"},
+  {month:18,day:21, label:"Día de los Pueblos Indígenas"},
+  {month:18,day:28, label:"San Pedro y San Pablo"},
+  {month:19,day:16, label:"Virgen del Carmen"},
+  {month:20,day:15, label:"Asunción de la Virgen"},
+  {month:21,day:17, label:"Feriado Fiestas Patrias"},
+  {month:21,day:18, label:"Independencia"},
+  {month:21,day:19, label:"Glorias del Ejército"},
+  {month:22,day:11, label:"Encuentro de dos mundos"},
+  {month:22,day:31, label:"Día de las Iglesias"},
+  {month:23,day:1,  label:"Día de todos los santos"},
+  {month:24,day:8,  label:"Inmaculada Concepción"},
+  {month:24,day:25, label:"Navidad"},
 ];
 function isFeriado(month, day) { return FERIADOS.find(f=>f.month===month && f.day===day); }
 
@@ -293,6 +333,33 @@ const ROADMAP = [
     {date:"17 dic",   day:17, monthNum:12, bg:"#6b6f78", label:"1:1 — conversaciones uno a uno", desc:"Tercer jueves del mes. Última ronda del año."},
     {date:"19 dic",   day:19, monthNum:12, bg:"#2e6b3a", label:"🎂 Cumpleaños Eduardo Morales", desc:""},
   ]},
+  { month:"ENE · FEB · MAR 2027", monthNum:13, color:"#1a2f63", items:[
+    {date:"06 ene", day:6, monthNum:13, bg:"#a3265c", label:"🎂 Cumpleaños Isidora Sepúlveda", desc:""},
+    {date:"11 ene", day:11, monthNum:13, bg:"#1d6b53", label:"Reunión de cierre", desc:"6° día hábil de enero."},
+    {date:"05 feb", day:5, monthNum:14, bg:"#a3265c", label:"🎂 Cumpleaños Joaquín Peña", desc:""},
+    {date:"08 feb", day:8, monthNum:14, bg:"#1d6b53", label:"Reunión de cierre", desc:"6° día hábil de febrero."},
+    {date:"08 mar", day:8, monthNum:15, bg:"#1d6b53", label:"Reunión de cierre", desc:"6° día hábil de marzo."},
+    {date:"27 mar", day:27, monthNum:15, bg:"#a3265c", label:"🎂 Cumpleaños Bastián Retamal", desc:""},
+  ]},
+  { month:"ABR · MAY · JUN 2027", monthNum:16, color:"#1d6b53", items:[
+    {date:"08 abr", day:8, monthNum:16, bg:"#1d6b53", label:"Reunión de cierre", desc:"6° día hábil de abril."},
+    {date:"10 may", day:10, monthNum:17, bg:"#1d6b53", label:"Reunión de cierre", desc:"6° día hábil de mayo."},
+    {date:"08 jun", day:8, monthNum:18, bg:"#1d6b53", label:"Reunión de cierre", desc:"6° día hábil de junio."},
+  ]},
+  { month:"JUL · AGO · SEP 2027", monthNum:19, color:"#5b3f8c", items:[
+    {date:"08 jul", day:8, monthNum:19, bg:"#1d6b53", label:"Reunión de cierre", desc:"6° día hábil de julio."},
+    {date:"31 jul", day:31, monthNum:19, bg:"#a3265c", label:"🎂 Cumpleaños Madai Noriega", desc:""},
+    {date:"09 ago", day:9, monthNum:20, bg:"#1d6b53", label:"Reunión de cierre", desc:"6° día hábil de agosto."},
+    {date:"08 sep", day:8, monthNum:21, bg:"#1d6b53", label:"Reunión de cierre", desc:"6° día hábil de septiembre."},
+  ]},
+  { month:"OCT · NOV · DIC 2027", monthNum:22, color:"#b9711b", items:[
+    {date:"08 oct", day:8, monthNum:22, bg:"#1d6b53", label:"Reunión de cierre", desc:"6° día hábil de octubre."},
+    {date:"09 nov", day:9, monthNum:23, bg:"#1d6b53", label:"Reunión de cierre", desc:"6° día hábil de noviembre."},
+    {date:"30 nov", day:30, monthNum:23, bg:"#a3265c", label:"🎂 Cumpleaños Daniela Riffo", desc:""},
+    {date:"01 dic", day:1, monthNum:24, bg:"#a3265c", label:"🎂 Cumpleaños Leonardo Ortiz", desc:""},
+    {date:"09 dic", day:9, monthNum:24, bg:"#1d6b53", label:"Reunión de cierre", desc:"6° día hábil de diciembre."},
+    {date:"19 dic", day:19, monthNum:24, bg:"#a3265c", label:"🎂 Cumpleaños Eduardo Morales", desc:""},
+  ]},
 ];
 
 // ─────────────────────────────────────────────
@@ -330,7 +397,7 @@ export default function App() {
   const [tasks, setTasks]           = useState([]);
   const [comments, setComments]     = useState({});
   const [loaded, setLoaded]         = useState(false);
-  const [selectedMonth, setSelectedMonth] = useState(()=>new Date().getMonth()+1);
+  const [selectedMonth, setSelectedMonth] = useState(mesInicial);
   const [activeTask, setActiveTask] = useState(null);
   const [filterType, setFilterType] = useState(null);
   const [filterResp, setFilterResp] = useState(null);
@@ -359,7 +426,8 @@ export default function App() {
         await db.seedTasks(INITIAL_TASKS);
         setTasks(INITIAL_TASKS);
       } else {
-        setTasks(rawT.map(t=>({...t, resp:Array.isArray(t.resp)?t.resp:(JSON.parse(t.resp||"[]")), status:t.status||"pendiente"})));
+        // Meses 1–6: tareas creadas antes con fecha de 2027 (el calendario parte en julio 2026)
+        setTasks(rawT.map(t=>({...t, month:t.month<MONTHS[0].num?t.month+12:t.month, resp:Array.isArray(t.resp)?t.resp:(JSON.parse(t.resp||"[]")), status:t.status||"pendiente"})));
       }
       if(!silent) setLoaded(true); // Mostrar app apenas tenemos tareas
 
@@ -476,7 +544,7 @@ export default function App() {
     if(!dupTarget) return;
     const task = tasks.find(t=>t.id===dupTarget);
     if(!task) { setDupTarget(null); return; }
-    const nt = {...task, id:"t_"+Date.now(), day, fixed:false};
+    const nt = {...task, id:"t_"+Date.now(), month:selectedMonth, day, fixed:false};
     setTasks(prev=>[...prev,nt]);
     persistTask(nt);
     showToast(`Duplicado al día ${day}`); setDupTarget(null);
@@ -644,7 +712,7 @@ export default function App() {
           dupTarget={dupTarget} setDupTarget={setDupTarget}
           onDrop={onDrop} handleDupClick={handleDupClick}
           addTask={addTask} setActiveTask={setActiveTask}
-          showToast={showToast} toggleTaskStatus={toggleTaskStatus}
+          showToast={showToast} toggleTaskStatus={toggleTaskStatus} setPage={setPage}
         />
       )}
       {page===2 && <PendientesPage currentUser={currentUser} pendientes={pendientes} setPendientes={setPendientes} tasks={tasks} setTasks={setTasks} persistTask={persistTask} notifyAssigned={notifyAssigned} notifyNewTask={notifyNewTask} selectedMonth={selectedMonth}/>}
@@ -729,7 +797,7 @@ function useIsMobile() {
 // ─────────────────────────────────────────────
 // PAGE 1 — CALENDAR (mobile-first)
 // ─────────────────────────────────────────────
-function CalendarPage({tasks,comments,currentUser,selectedMonth,setSelectedMonth,monthTasks,filterType,setFilterType,filterResp,setFilterResp,showRutinas,setShowRutinas,dragSrc,setDragSrc,dragOver,setDragOver,dupTarget,setDupTarget,onDrop,handleDupClick,addTask,setActiveTask,showToast,toggleTaskStatus}) {
+function CalendarPage({tasks,comments,currentUser,selectedMonth,setSelectedMonth,monthTasks,filterType,setFilterType,filterResp,setFilterResp,showRutinas,setShowRutinas,dragSrc,setDragSrc,dragOver,setDragOver,dupTarget,setDupTarget,onDrop,handleDupClick,addTask,setActiveTask,showToast,toggleTaskStatus,setPage}) {
   const mob = useIsMobile();
   const m = MONTHS.find(x=>x.num===selectedMonth);
   const workDays = getWorkDays(selectedMonth);
@@ -738,10 +806,10 @@ function CalendarPage({tasks,comments,currentUser,selectedMonth,setSelectedMonth
 
   // ── Fecha actual dinámica ──
   const NOW = new Date();
-  const todayMonth = NOW.getMonth() + 1; // 1-12
+  const todayMonth = mesNumDe(NOW); // mes continuo (13 = Ene 2027)
   const todayDay   = NOW.getDate();
   const isCurrentMonth = selectedMonth === todayMonth;
-  const bdays = BIRTHDAYS.filter(b=>b.month===selectedMonth);
+  const bdays = BIRTHDAYS.filter(b=>b.month===mesCalendario(selectedMonth));
   const [showFilters, setShowFilters] = useState(false);
   const [vistaMovil, setVistaMovil]   = useState("semana");
   const [weekIdx, setWeekIdx]         = useState(0);
@@ -762,21 +830,31 @@ function CalendarPage({tasks,comments,currentUser,selectedMonth,setSelectedMonth
     setWeekIdx(idx);
   },[selectedMonth]);
 
+  // Dejar visible el mes seleccionado en la fila de meses
+  const mesesRef = useRef(null);
+  useEffect(()=>{
+    const fila = mesesRef.current;
+    const btn  = fila?.querySelector(`[data-mes="${selectedMonth}"]`);
+    if(btn) fila.scrollLeft += btn.getBoundingClientRect().left - fila.getBoundingClientRect().left - (fila.clientWidth-btn.offsetWidth)/2;
+  },[selectedMonth,mob]);
+
   const pad = mob ? "10px 12px 60px" : "14px 18px 40px";
 
   return (
     <div style={{padding:pad, maxWidth:1560, margin:"0 auto"}}>
 
       {/* Month selector — scrollable row on mobile */}
-      <div style={{overflowX:"auto",WebkitOverflowScrolling:"touch",paddingBottom:4,marginBottom:10}}>
+      <div ref={mesesRef} style={{overflowX:"auto",WebkitOverflowScrolling:"touch",paddingTop:3,paddingBottom:4,marginBottom:10}}>
         <div style={{display:"flex",gap:6,alignItems:"center",minWidth:"max-content"}}>
           <span style={{fontSize:10,fontWeight:700,letterSpacing:.1,textTransform:"uppercase",color:"#5b5f6b",marginRight:4,flexShrink:0}}>Mes:</span>
-          {MONTHS.map(mo=>{
+          {MONTHS.flatMap((mo,i)=>{
             const isPast    = mo.num < todayMonth;
             const isCurrent = mo.num === todayMonth;
             const isSelected = selectedMonth === mo.num;
-            return (
-              <button key={mo.num} onClick={()=>setSelectedMonth(mo.num)}
+            const nuevoAnio = i===0 || MONTHS[i-1].year!==mo.year;
+            return [
+              nuevoAnio && <span key={"y"+mo.year} style={{fontSize:mob?12:11,fontFamily:"monospace",fontWeight:800,color:"#8a2438",margin:i===0?"0 2px 0 0":"0 2px 0 10px",flexShrink:0}}>{mo.year}</span>,
+              <button key={mo.num} data-mes={mo.num} onClick={()=>setSelectedMonth(mo.num)}
                 style={{
                   padding: mob?"6px 12px":"5px 14px",
                   borderRadius:20,
@@ -795,8 +873,8 @@ function CalendarPage({tasks,comments,currentUser,selectedMonth,setSelectedMonth
                 {isCurrent && !isSelected && (
                   <span style={{position:"absolute",top:-3,right:-3,width:8,height:8,borderRadius:"50%",background:"#e34948",border:"1.5px solid white"}}/>
                 )}
-              </button>
-            );
+              </button>,
+            ];
           })}
         </div>
       </div>
@@ -882,7 +960,7 @@ function CalendarPage({tasks,comments,currentUser,selectedMonth,setSelectedMonth
 
       {/* Month title + resumen equipo */}
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8,marginBottom:8}}>
-        <div style={{fontFamily:"monospace",fontWeight:800,fontSize:mob?17:20,color:"#1a2f63",textTransform:"uppercase",letterSpacing:.5}}>{m?.label} 2026</div>
+        <div style={{fontFamily:"monospace",fontWeight:800,fontSize:mob?17:20,color:"#1a2f63",textTransform:"uppercase",letterSpacing:.5}}>{m?.label} {m?.year}</div>
         {/* Contador por persona */}
         {!mob && (
           <div style={{display:"flex",gap:6,alignItems:"center"}}>
@@ -961,7 +1039,7 @@ function CalendarPage({tasks,comments,currentUser,selectedMonth,setSelectedMonth
                       Semana {weekIdx+1} de {weeks.length}
                     </div>
                     <div style={{fontSize:11,color:"#aaa"}}>
-                      {currentWeek[0] && `${currentWeek[0]} – ${currentWeek[currentWeek.length-1]} ${MONTHS.find(m=>m.num===selectedMonth)?.label}`}
+                      {currentWeek[0] && `${currentWeek[0]} – ${currentWeek[currentWeek.length-1]} ${m?.label} ${m?.year}`}
                     </div>
                   </div>
                   <button onClick={()=>setWeekIdx(i=>Math.min(weeks.length-1,i+1))} disabled={weekIdx===weeks.length-1}
@@ -1125,16 +1203,11 @@ function CalendarPage({tasks,comments,currentUser,selectedMonth,setSelectedMonth
 
           {/* ── Banner cierre activo ── */}
           {(()=>{
-            const allCierres = [...(typeof CIERRES_PASADOS!=="undefined"?CIERRES_PASADOS:[]),...CIERRES];
             if(selectedMonth!==todayMonth) return null;
-            const cierreActivo = allCierres.find(c=>
-              [...c.descarga,...c.carga].some(d=>{
-                const parts=d.split(' ')[1]?.split('/');
-                return parts && parseInt(parts[0])===todayDay && parseInt(parts[1])===todayMonth;
-              })
-            );
+            const esHoy = (c,d) => fechaCierre(c,d).toDateString()===NOW.toDateString();
+            const cierreActivo = [...CIERRES_PASADOS,...CIERRES].find(c=>[...c.descarga,...c.carga].some(d=>esHoy(c,d)));
             if(!cierreActivo) return null;
-            const enDescarga = cierreActivo.descarga.some(d=>{const p=d.split(' ')[1]?.split('/');return p&&parseInt(p[0])===todayDay&&parseInt(p[1])===todayMonth;});
+            const enDescarga = cierreActivo.descarga.some(d=>esHoy(cierreActivo,d));
             const fase = enDescarga
               ? {label:"🔵 Hoy: Fase de Descarga y Proyección",bg:"#1a2f63",desc:`Cierre ${cierreActivo.mes} · Corte: ${cierreActivo.corteFin}`}
               : {label:"🟢 Hoy: Fase de Carga y Reversa",bg:"#1d6b53",desc:`Cierre ${cierreActivo.mes}`};
@@ -1282,7 +1355,7 @@ function RoadmapPage({tasks=[]}) {
   const [showSectionPasts, setShowSectionPasts] = useState({});
   const [showCalHitos, setShowCalHitos] = useState(true);
   const NOW = new Date();
-  const todayMonth = NOW.getMonth()+1;
+  const todayMonth = mesNumDe(NOW);
   const todayDay   = NOW.getDate();
 
   // Hitos agregados desde el calendario
@@ -1292,7 +1365,7 @@ function RoadmapPage({tasks=[]}) {
     .sort((a,b)=>a.month-b.month||a.day-b.day)
     .map(t=>({
       id:t.id, title:t.title, monthNum:t.month, day:t.day,
-      date:`${t.day} ${MESES_NOM[t.month]}`,
+      date:`${t.day} ${MESES_NOM[mesCalendario(t.month)]}${anioDe(t.month)>ANIO_BASE?` ${anioDe(t.month)}`:""}`,
       resp:t.resp, status:t.status,
     }));
 
@@ -1335,8 +1408,8 @@ function RoadmapPage({tasks=[]}) {
   return (
     <div style={{padding:mob?"12px 12px 70px":"24px 32px 60px",maxWidth:1200,margin:"0 auto"}}>
       <div style={{fontFamily:"monospace",fontSize:10,fontWeight:700,letterSpacing:.14,textTransform:"uppercase",color:"#5b5f6b",marginBottom:5}}>Control de Gestión · Visión hacia adelante</div>
-      <div style={{fontWeight:800,fontSize:mob?20:26,color:"#1a2f63",marginBottom:4}}>Roadmap <span style={{color:"#8a2438"}}>Jul – Dic 2026</span></div>
-      <div style={{fontSize:12,color:"#5b5f6b",marginBottom:16}}>Hitos relevantes del segundo semestre.</div>
+      <div style={{fontWeight:800,fontSize:mob?20:26,color:"#1a2f63",marginBottom:4}}>Roadmap <span style={{color:"#8a2438"}}>Jul 2026 – Dic 2027</span></div>
+      <div style={{fontSize:12,color:"#5b5f6b",marginBottom:16}}>Hitos relevantes del segundo semestre 2026 y del año 2027.</div>
 
       {/* Hitos desde el calendario */}
       {calHitos.length>0 && (
@@ -1486,7 +1559,7 @@ function PendientesPage({currentUser, pendientes, setPendientes, tasks, setTasks
       setPendientes(prev=>[...prev,p]);
       if(newItem.fecha) {
         const [year, month, day] = newItem.fecha.split('-').map(Number);
-        const newTask = {id:`t_pend_${Date.now()}`,month,day,type:"hito",title:`⚠️ ${newItem.label}`,resp:newItem.resp,notes:`Pendiente estratégico`,fixed:false,status:"pendiente"};
+        const newTask = {id:`t_pend_${Date.now()}`,month:(year-ANIO_BASE)*12+month,day,type:"hito",title:`⚠️ ${newItem.label}`,resp:newItem.resp,notes:`Pendiente estratégico`,fixed:false,status:"pendiente"};
         if(setTasks) setTasks(prev=>[...prev,newTask]);
         if(persistTask) await persistTask(newTask);
       }
@@ -1814,6 +1887,19 @@ const CIERRES = [
   {mes:"Septiembre 2026",num:9,year:2026,corteInicio:"28/08/2026",corteFin:"28/09/2026",descarga:["Lun 28/09","Mar 29/09","Mié 30/09"],carga:["Jue 01/10","Vie 02/10","Lun 05/10","Mar 06/10"],pasado:false,actual:false},
   {mes:"Octubre 2026",num:10,year:2026,corteInicio:"29/09/2026",corteFin:"27/10/2026",descarga:["Mié 28/10","Jue 29/10","Vie 30/10"],carga:["Lun 02/11","Mar 03/11","Mié 04/11","Jue 05/11"],pasado:false,actual:false,nota:"31/10 es feriado (Día de las Iglesias Evangélicas), se excluye del cierre."},
   {mes:"Noviembre 2026",num:11,year:2026,corteInicio:"28/10/2026",corteFin:"25/11/2026",descarga:["Jue 26/11","Vie 27/11","Lun 30/11"],carga:["Mar 01/12","Mié 02/12","Jue 03/12","Vie 04/12"],pasado:false,actual:false},
+  {mes:"Diciembre 2026",num:12,year:2026,corteInicio:"26/11/2026",corteFin:"28/12/2026",descarga:["Mar 29/12","Mié 30/12","Jue 31/12"],carga:["Lun 04/01","Mar 05/01","Mié 06/01","Jue 07/01"],nota:"Fechas propuestas según la regla de 2026, por confirmar. 01/01 es feriado (Año Nuevo), primer hábil de enero es lun 04/01."},
+  {mes:"Enero 2027",num:1,year:2027,corteInicio:"29/12/2026",corteFin:"26/01/2027",descarga:["Mié 27/01","Jue 28/01","Vie 29/01"],carga:["Lun 01/02","Mar 02/02","Mié 03/02","Jue 04/02"],nota:"Fechas propuestas según la regla de 2026, por confirmar."},
+  {mes:"Febrero 2027",num:2,year:2027,corteInicio:"27/01/2027",corteFin:"23/02/2027",descarga:["Mié 24/02","Jue 25/02","Vie 26/02"],carga:["Lun 01/03","Mar 02/03","Mié 03/03","Jue 04/03"],nota:"Fechas propuestas según la regla de 2026, por confirmar."},
+  {mes:"Marzo 2027",num:3,year:2027,corteInicio:"24/02/2027",corteFin:"28/03/2027",descarga:["Lun 29/03","Mar 30/03","Mié 31/03"],carga:["Jue 01/04","Vie 02/04","Lun 05/04","Mar 06/04"],nota:"Fechas propuestas según la regla de 2026, por confirmar. 26/03 es feriado (Viernes Santo)."},
+  {mes:"Abril 2027",num:4,year:2027,corteInicio:"29/03/2027",corteFin:"27/04/2027",descarga:["Mié 28/04","Jue 29/04","Vie 30/04"],carga:["Lun 03/05","Mar 04/05","Mié 05/05","Jue 06/05"],nota:"Fechas propuestas según la regla de 2026, por confirmar."},
+  {mes:"Mayo 2027",num:5,year:2027,corteInicio:"28/04/2027",corteFin:"26/05/2027",descarga:["Jue 27/05","Vie 28/05","Lun 31/05"],carga:["Mar 01/06","Mié 02/06","Jue 03/06","Vie 04/06"],nota:"Fechas propuestas según la regla de 2026, por confirmar."},
+  {mes:"Junio 2027",num:6,year:2027,corteInicio:"27/05/2027",corteFin:"24/06/2027",descarga:["Vie 25/06","Mar 29/06","Mié 30/06"],carga:["Jue 01/07","Vie 02/07","Lun 05/07","Mar 06/07"],nota:"Fechas propuestas según la regla de 2026, por confirmar. 21/06 y 28/06 son feriados; San Pedro y San Pablo se traslada al lun 28/06."},
+  {mes:"Julio 2027",num:7,year:2027,corteInicio:"25/06/2027",corteFin:"27/07/2027",descarga:["Mié 28/07","Jue 29/07","Vie 30/07"],carga:["Lun 02/08","Mar 03/08","Mié 04/08","Jue 05/08"],nota:"Fechas propuestas según la regla de 2026, por confirmar."},
+  {mes:"Agosto 2027",num:8,year:2027,corteInicio:"28/07/2027",corteFin:"26/08/2027",descarga:["Vie 27/08","Lun 30/08","Mar 31/08"],carga:["Mié 01/09","Jue 02/09","Vie 03/09","Lun 06/09"],nota:"Fechas propuestas según la regla de 2026, por confirmar."},
+  {mes:"Septiembre 2027",num:9,year:2027,corteInicio:"27/08/2027",corteFin:"27/09/2027",descarga:["Mar 28/09","Mié 29/09","Jue 30/09"],carga:["Vie 01/10","Lun 04/10","Mar 05/10","Mié 06/10"],nota:"Fechas propuestas según la regla de 2026, por confirmar."},
+  {mes:"Octubre 2027",num:10,year:2027,corteInicio:"28/09/2027",corteFin:"26/10/2027",descarga:["Mié 27/10","Jue 28/10","Vie 29/10"],carga:["Mar 02/11","Mié 03/11","Jue 04/11","Vie 05/11"],nota:"Fechas propuestas según la regla de 2026, por confirmar. 01/11 es feriado (Todos los Santos), primer hábil de noviembre es mar 02/11."},
+  {mes:"Noviembre 2027",num:11,year:2027,corteInicio:"27/10/2027",corteFin:"25/11/2027",descarga:["Vie 26/11","Lun 29/11","Mar 30/11"],carga:["Mié 01/12","Jue 02/12","Vie 03/12","Lun 06/12"],nota:"Fechas propuestas según la regla de 2026, por confirmar."},
+  {mes:"Diciembre 2027",num:12,year:2027,corteInicio:"26/11/2027",corteFin:"28/12/2027",descarga:["Mié 29/12","Jue 30/12","Vie 31/12"],carga:["Lun 03/01","Mar 04/01","Mié 05/01","Jue 06/01"],nota:"Fechas propuestas según la regla de 2026, por confirmar."},
 ];
 
 const CIERRES_PASADOS = [
@@ -1825,6 +1911,380 @@ const CIERRES_PASADOS = [
   {mes:"Junio 2026",num:6,year:2026,corteInicio:"27/05/2026",corteFin:"24/06/2026",descarga:["Jue 25/06","Vie 26/06","Mar 30/06"],carga:["Mié 01/07","Jue 02/07","Vie 03/07","Lun 06/07"],pasado:true,nota:"29/06 es feriado (San Pedro y San Pablo). 3° hábil salta al mar 30/06."},
 ];
 
+// "Lun 04/01" → Date con año (la carga de diciembre cae en enero del año siguiente)
+function fechaCierre(c, txt) {
+  const [dd, mm] = txt.split(' ')[1].split('/').map(Number);
+  return new Date(mm < c.num ? c.year+1 : c.year, mm-1, dd);
+}
+function cierreTerminado(c) {
+  const fin = fechaCierre(c, c.carga[c.carga.length-1]);
+  fin.setHours(23,59,59,999);
+  return fin < new Date();
+}
+
+function CierreMesPage({currentUser}) {
+  const mob = useIsMobile();
+  // Todos los cierres en orden; "pasado" se calcula con la fecha de hoy
+  const ALL_CIERRES = [...CIERRES_PASADOS, ...CIERRES].map((c,idx)=>({...c, idx, pasado:cierreTerminado(c)}));
+  const pasados = ALL_CIERRES.filter(c=>c.pasado);
+  const activos = ALL_CIERRES.filter(c=>!c.pasado);
+  const [selectedIdx, setSelectedIdx] = useState((activos[0]||pasados[pasados.length-1]).idx); // default = cierre en curso
+
+  const cierre = ALL_CIERRES[selectedIdx];
+  const allDays = [...cierre.descarga, ...cierre.carga];
+
+  const getColBg = (d) => {
+    if (cierre.descarga.includes(d)) return '#1a2f63';
+    if (cierre.carga.slice(0,2).includes(d)) return '#1d6b53';
+    return '#5b3f8c';
+  };
+
+  const getActDays = (act) => {
+    const d = cierre.descarga;
+    const c = cierre.carga;
+    const map = {
+      c1:[d[0]], c2:[d[0]], c3:[d[0]],
+      c4:[d[1]], c5:[d[1]],
+      c6:[d[2]], c7:[d[2]], c8:[d[2]], c9:[d[2]], c10:[d[2]], c11:[d[2]], c12:[d[2]],
+      c13:[c[0]], c14:[c[0]], c15:[c[0]], c16:[c[0]], c17:[c[0]], c18:[c[0]], c19:[c[0]], c20:[c[0]], c21:[c[0]], c22:[c[0]],
+      c23:[c[1]], c24:[c[1]],
+      c25:[c[2]], c26:[c[2]],
+      c27:[c[3]],
+    };
+    return map[act.id] || [];
+  };
+
+  const FASE_COLORS = { descarga:'#1a2f63', carga:'#1d6b53', eerr:'#5b3f8c' };
+  const COL_W  = mob ? 52 : 80;
+  const LABEL_W= mob ? 160 : 360;
+  const RESP_W = mob ? 110 : 170;
+  const ROW_H  = mob ? 30 : 34;
+
+  // ── Descarga Excel ──
+  function downloadExcel(c) {
+    const doExport = (XLSX) => {
+      const allDays = [...c.descarga, ...c.carga];
+      const getActDaysLocal = (num) => {
+        const d=c.descarga, g=c.carga;
+        const map={1:[d[0]],2:[d[0]],3:[d[0]],4:[d[1]],5:[d[1]],
+          6:[d[2]],7:[d[2]],8:[d[2]],9:[d[2]],10:[d[2]],11:[d[2]],12:[d[2]],
+          13:[g[0]],14:[g[0]],15:[g[0]],16:[g[0]],17:[g[0]],18:[g[0]],19:[g[0]],20:[g[0]],21:[g[0]],22:[g[0]],
+          23:[g[1]],24:[g[1]],25:[g[2]],26:[g[2]],27:[g[3]]};
+        return map[num]||[];
+      };
+      const getDayColor = (d) => {
+        if(c.descarga.includes(d)) return '1A2F63';
+        const idx=c.carga.indexOf(d);
+        return idx<2?'1D6B53':'5B3F8C';
+      };
+
+      const wb = XLSX.utils.book_new();
+      const ws = {};
+      const range = {s:{r:0,c:0}, e:{r:0,c:0}};
+
+      // Fila 0: fecha corte
+      const titleCell = { v:`FECHA CORTE AL ${c.corteFin} INCLUIDO (desde ${c.corteInicio})${c.nota?' | '+c.nota:''}`, t:'s',
+        s:{font:{italic:true,color:{rgb:'555555'},sz:9},fill:{fgColor:{rgb:'FFFFFF'}}} };
+      ws[XLSX.utils.encode_cell({r:0,c:0})] = titleCell;
+      ws['!merges'] = [{s:{r:0,c:0},e:{r:0,c:3+allDays.length}}];
+
+      // Fila 1: headers meses
+      let groups=[];
+      allDays.forEach((d,i)=>{
+        const mNum=parseInt(d.split('/')[1]);
+        const mLabel=['','ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'][mNum];
+        if(!groups.length||groups[groups.length-1].label!==mLabel)
+          groups.push({label:mLabel,count:1,startCol:4+i,col:getDayColor(d)});
+        else groups[groups.length-1].count++;
+      });
+
+      // Cabeceras fijas fila 1
+      ['Act.','Fecha','ACTIVIDAD','RESPONSABLE'].forEach((h,ci)=>{
+        ws[XLSX.utils.encode_cell({r:1,c:ci})]={v:h,t:'s',
+          s:{font:{bold:true,color:{rgb:'FFFFFF'},sz:9},fill:{fgColor:{rgb:'2E4057'}},
+             alignment:{horizontal:'center',vertical:'center'},border:{bottom:{style:'thin'}}}};
+      });
+
+      groups.forEach(g=>{
+        ws[XLSX.utils.encode_cell({r:1,c:g.startCol})]={v:g.label,t:'s',
+          s:{font:{bold:true,color:{rgb:'FFFFFF'},sz:10},fill:{fgColor:{rgb:g.col}},
+             alignment:{horizontal:'center',vertical:'center'}}};
+        if(g.count>1) (ws['!merges']=ws['!merges']||[]).push({s:{r:1,c:g.startCol},e:{r:1,c:g.startCol+g.count-1}});
+      });
+
+      // Fila 2: headers días
+      allDays.forEach((d,i)=>{
+        const parts=d.split(' ');
+        const bg=getDayColor(d);
+        ws[XLSX.utils.encode_cell({r:2,c:4+i})]={v:`${parts[1]}\n${parts[0]}`,t:'s',
+          s:{font:{bold:true,color:{rgb:'FFFFFF'},sz:8},fill:{fgColor:{rgb:bg}},
+             alignment:{horizontal:'center',vertical:'center',wrapText:true}}};
+      });
+
+      // Filas actividades
+      ACTIVIDADES_CIERRE.forEach((act,ai)=>{
+        const r=3+ai;
+        const actDays=getActDaysLocal(act.num||ai+1);
+        const rowBg=act.bold?'EEF0FB':'FFFFFF';
+        const textColor=act.bold?'1A2F63':'000000';
+
+        ws[XLSX.utils.encode_cell({r,c:0})]={v:ai+1,t:'n',
+          s:{font:{bold:act.bold,sz:9},fill:{fgColor:{rgb:rowBg}},alignment:{horizontal:'center',vertical:'center'}}};
+
+        const dayStr=actDays[0]?actDays[0].split(' ')[0]+'\n'+actDays[0].split(' ')[1]:'';
+        ws[XLSX.utils.encode_cell({r,c:1})]={v:dayStr,t:'s',
+          s:{font:{bold:act.bold,sz:8},fill:{fgColor:{rgb:rowBg}},alignment:{horizontal:'center',vertical:'center',wrapText:true}}};
+
+        ws[XLSX.utils.encode_cell({r,c:2})]={v:act.titulo,t:'s',
+          s:{font:{bold:act.bold,color:{rgb:textColor},sz:9.5},fill:{fgColor:{rgb:rowBg}},
+             alignment:{horizontal:'left',vertical:'center',wrapText:true}}};
+
+        ws[XLSX.utils.encode_cell({r,c:3})]={v:act.responsable,t:'s',
+          s:{font:{bold:act.bold,sz:9},fill:{fgColor:{rgb:rowBg}},
+             alignment:{horizontal:'left',vertical:'center'}}};
+
+        allDays.forEach((d,di)=>{
+          const active=actDays.includes(d);
+          const bg=active?getDayColor(d):rowBg;
+          const val=active&&act.turno?act.turno:'';
+          ws[XLSX.utils.encode_cell({r,c:4+di})]={v:val,t:'s',
+            s:{fill:{fgColor:{rgb:bg}},
+               font:{bold:true,color:{rgb:'FFFFFF'},sz:7},
+               alignment:{horizontal:'center',vertical:act.turno==='PM'?'bottom':'top'}}};
+        });
+
+        range.e.r=Math.max(range.e.r,r);
+      });
+
+      range.e.c = 3+allDays.length;
+      ws['!ref'] = XLSX.utils.encode_range(range);
+      ws['!cols']=[{wch:5},{wch:9},{wch:52},{wch:24},...allDays.map(()=>({wch:8}))];
+      ws['!rows']=[{hpt:14},{hpt:18},{hpt:28},...ACTIVIDADES_CIERRE.map(()=>({hpt:28}))];
+      XLSX.utils.book_append_sheet(wb, ws, c.mes.substring(0,15));
+      XLSX.writeFile(wb, `Cierre_${c.mes.replace(' ','_')}.xlsx`);
+    };
+
+    // Cargar SheetJS via script tag si no está disponible
+    if(window.XLSX) {
+      doExport(window.XLSX);
+    } else {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+      script.onload = () => doExport(window.XLSX);
+      document.head.appendChild(script);
+    }
+  }
+
+  return (
+    <div style={{padding:mob?'10px 8px 70px':'20px 24px 60px', maxWidth:1600, margin:'0 auto'}}>
+
+      {/* Header */}
+      <div style={{fontFamily:'monospace',fontSize:10,fontWeight:700,letterSpacing:.14,textTransform:'uppercase',color:'#5b5f6b',marginBottom:4}}>Control de Gestión · Proceso mensual</div>
+      <div style={{fontWeight:800,fontSize:mob?18:24,color:'#1a2f63',marginBottom:4}}>🔒 Cierre de Mes <span style={{color:'#8a2438'}}>2026 · 2027</span></div>
+      <div style={{fontSize:12,color:'#5b5f6b',marginBottom:14,lineHeight:1.5,maxWidth:800}}>
+        Calendario de actividades para la elaboración del Informe de Gestión mensual. Los últimos 3 días hábiles se descarga y proyecta; al mes siguiente se reversan y carga lo real.
+      </div>
+
+      {/* Leyenda de fases */}
+      <div style={{display:'flex',gap:10,marginBottom:14,flexWrap:'wrap'}}>
+        {[['#1a2f63','Descarga y proyección (últ. 3 hábiles del mes)'],
+          ['#1d6b53','Reversa y carga real (1°-2° hábil mes siguiente)'],
+          ['#5b3f8c','EERR, Balance y Reunión Pre Cierre']].map(([bg,label])=>(
+          <div key={bg} style={{display:'flex',alignItems:'center',gap:6,fontSize:11.5,color:'#555'}}>
+            <span style={{width:13,height:13,borderRadius:3,background:bg,display:'inline-block',flexShrink:0}}/>
+            {label}
+          </div>
+        ))}
+      </div>
+
+      {/* Selector — todos los meses */}
+      <div style={{marginBottom:14}}>
+        <div style={{fontSize:10.5,fontWeight:700,color:'#999',textTransform:'uppercase',letterSpacing:.07,marginBottom:7}}>
+          Meses pasados
+        </div>
+        <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:10}}>
+          {pasados.map(c=>(
+            <button key={c.idx} onClick={()=>setSelectedIdx(c.idx)}
+              style={{padding:'5px 13px',borderRadius:20,
+                border:`2px solid ${selectedIdx===c.idx?'#888780':'#e0ddd8'}`,
+                background:selectedIdx===c.idx?'#888780':'#f5f3ee',
+                color:selectedIdx===c.idx?'white':'#888',
+                fontWeight:700,fontSize:11.5,cursor:'pointer'}}>
+              ✓ {c.mes}
+            </button>
+          ))}
+        </div>
+        <div style={{fontSize:10.5,fontWeight:700,color:'#999',textTransform:'uppercase',letterSpacing:.07,marginBottom:7}}>
+          Meses activos y futuros
+        </div>
+        <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+          {activos.map(c=>{
+            const idx = c.idx;
+            return (
+              <button key={idx} onClick={()=>setSelectedIdx(idx)}
+                style={{padding:'5px 13px',borderRadius:20,
+                  border:`2px solid ${selectedIdx===idx?'#1a2f63':'#dad6cc'}`,
+                  background:selectedIdx===idx?'#1a2f63':'white',
+                  color:selectedIdx===idx?'white':'#555',
+                  fontWeight:700,fontSize:11.5,cursor:'pointer'}}>
+                {c.mes}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Banner del cierre seleccionado */}
+      <div style={{background:cierre.pasado?'#6b6f78':'#1a2f63',color:'white',borderRadius:8,
+        padding:'10px 16px',marginBottom:16,display:'flex',flexWrap:'wrap',gap:14,alignItems:'center'}}>
+        <div>
+          {cierre.pasado && <div style={{fontSize:9,opacity:.7,fontFamily:'monospace',textTransform:'uppercase',letterSpacing:.1,marginBottom:2}}>CIERRE REALIZADO</div>}
+          <div style={{fontWeight:800,fontSize:mob?13:16}}>Informe de Gestión — {cierre.mes}</div>
+        </div>
+        <div style={{borderLeft:'1px solid rgba(255,255,255,.25)',paddingLeft:14,fontSize:11.5}}>
+          <span style={{opacity:.65,fontSize:10}}>PERÍODO: </span>
+          <span style={{fontWeight:700}}>{cierre.corteInicio} → {cierre.corteFin}</span>
+        </div>
+        <div style={{borderLeft:'1px solid rgba(255,255,255,.25)',paddingLeft:14,fontSize:11.5}}>
+          <span style={{opacity:.65,fontSize:10}}>DESCARGA: </span>
+          <span style={{fontWeight:700}}>{cierre.descarga[0]} – {cierre.descarga[cierre.descarga.length-1]}</span>
+        </div>
+        <div style={{borderLeft:'1px solid rgba(255,255,255,.25)',paddingLeft:14,fontSize:11.5}}>
+          <span style={{opacity:.65,fontSize:10}}>CARGA / EERR: </span>
+          <span style={{fontWeight:700}}>{cierre.carga[0]} – {cierre.carga[cierre.carga.length-1]}</span>
+        </div>
+        {cierre.nota && (
+          <div style={{borderLeft:'1px solid rgba(255,255,255,.25)',paddingLeft:14,fontSize:11,opacity:.8,fontStyle:'italic',maxWidth:280}}>
+            ⚠️ {cierre.nota}
+          </div>
+        )}
+        <button onClick={()=>downloadExcel(cierre)}
+          style={{marginLeft:'auto',background:'rgba(255,255,255,.18)',border:'1.5px solid rgba(255,255,255,.4)',
+            color:'white',borderRadius:7,padding:'7px 14px',cursor:'pointer',fontSize:12,fontWeight:700,
+            display:'flex',alignItems:'center',gap:6,whiteSpace:'nowrap',flexShrink:0}}>
+          ⬇️ Descargar Excel
+        </button>
+      </div>
+
+      {/* GANTT */}
+      <div style={{overflowX:'auto',borderRadius:10,border:'1px solid #dad6cc',boxShadow:'0 2px 8px rgba(0,0,0,.06)'}}>
+        <table style={{borderCollapse:'collapse',fontSize:mob?10.5:12,tableLayout:'fixed',
+          minWidth: LABEL_W + RESP_W + COL_W*allDays.length + 36}}>
+          <colgroup>
+            <col style={{width:28}}/>
+            <col style={{width:LABEL_W}}/>
+            <col style={{width:RESP_W}}/>
+            {allDays.map((_,i)=><col key={i} style={{width:COL_W}}/>)}
+          </colgroup>
+          <thead>
+            {/* Fila meses */}
+            <tr>
+              <th style={{background:'#1a2f63',border:'1px solid rgba(255,255,255,.12)'}} colSpan={3}/>
+              {(()=>{
+                const groups=[];
+                allDays.forEach(d=>{
+                  const mNum = parseInt(d.split('/')[1]);
+                  const mLabel = ['','ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'][mNum];
+                  if(!groups.length||groups[groups.length-1].label!==mLabel)
+                    groups.push({label:mLabel,count:1,bg:getColBg(d)});
+                  else groups[groups.length-1].count++;
+                });
+                return groups.map((g,i)=>(
+                  <th key={i} colSpan={g.count}
+                    style={{background:g.bg,color:'white',fontFamily:'monospace',fontSize:11,
+                      fontWeight:800,letterSpacing:.06,textTransform:'uppercase',
+                      padding:'6px 4px',border:'1px solid rgba(255,255,255,.18)',textAlign:'center'}}>
+                    {g.label}
+                  </th>
+                ));
+              })()}
+            </tr>
+            {/* Fila días */}
+            <tr>
+              <th style={{background:'#1a2f63',color:'rgba(255,255,255,.55)',fontSize:9,padding:'5px 4px',border:'1px solid rgba(255,255,255,.12)',textAlign:'center',fontFamily:'monospace'}}>N°</th>
+              <th style={{background:'#1a2f63',color:'rgba(255,255,255,.8)',fontSize:10,padding:'5px 10px',border:'1px solid rgba(255,255,255,.12)',textAlign:'left',fontFamily:'monospace',letterSpacing:.03}}>ACTIVIDAD</th>
+              <th style={{background:'#1a2f63',color:'rgba(255,255,255,.7)',fontSize:9.5,padding:'5px 8px',border:'1px solid rgba(255,255,255,.12)',textAlign:'left',fontFamily:'monospace'}}>RESPONSABLE</th>
+              {allDays.map((d,i)=>{
+                const bg=getColBg(d);
+                const parts=d.split(' '); // parts[0]=dow "Jue", parts[1]="25/06"
+                return (
+                  <th key={i} style={{background:bg,color:'white',fontSize:mob?9:10.5,fontFamily:'monospace',
+                    fontWeight:700,padding:'5px 2px',border:'1px solid rgba(255,255,255,.18)',textAlign:'center',lineHeight:1.3}}>
+                    <div style={{fontSize:mob?9.5:11,fontWeight:800}}>{parts[1]}</div>
+                    <div style={{fontSize:mob?8:9,opacity:.75,fontWeight:500}}>{parts[0]}</div>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {ACTIVIDADES_CIERRE.map((act,i)=>{
+              const actDays=getActDays(act);
+              const bg=FASE_COLORS[act.fase];
+              const isPast=cierre.pasado;
+              return (
+                <tr key={act.id}
+                  style={{background:act.bold?'#f8f7ff':'white'}}
+                  onMouseEnter={e=>e.currentTarget.style.background=act.bold?'#f0eeff':'#f7f6f2'}
+                  onMouseLeave={e=>e.currentTarget.style.background=act.bold?'#f8f7ff':'white'}>
+                  <td style={{padding:'6px 4px',border:'1px solid #e8e5e0',textAlign:'center',
+                    color:'#bbb',fontSize:mob?9:10,fontFamily:'monospace'}}>{i+1}</td>
+                  <td style={{padding:'6px 10px',border:'1px solid #e8e5e0',
+                    fontWeight:act.bold?800:400,color:'#1a2f63',lineHeight:1.35,fontSize:mob?10.5:12}}>
+                    {act.titulo}
+                  </td>
+                  <td style={{padding:'6px 8px',border:'1px solid #e8e5e0',
+                    fontSize:mob?9.5:11,color:act.bold?'#333':'#666',fontWeight:act.bold?600:400,lineHeight:1.3}}>
+                    {act.responsable}
+                  </td>
+                  {allDays.map((d,di)=>{
+                    const active=actDays.includes(d);
+                    const isAM=active&&act.turno==='AM';
+                    const isPM=active&&act.turno==='PM';
+                    const isFull=active&&!act.turno;
+                    const cellBg=cierre.pasado&&active?bg+'aa':bg;
+                    return (
+                      <td key={di} style={{padding:0,border:'1px solid #e8e5e0',position:'relative',
+                        textAlign:'center',verticalAlign:'middle',minHeight:32,height:32}}>
+                        {isAM && (
+                          <div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column'}}>
+                            <div style={{flex:1,background:cellBg,display:'flex',alignItems:'center',justifyContent:'center'}}>
+                              <span style={{fontSize:7.5,fontWeight:800,color:'white',letterSpacing:.02}}>AM</span>
+                            </div>
+                            <div style={{flex:1,background:'transparent'}}/>
+                          </div>
+                        )}
+                        {isPM && (
+                          <div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column'}}>
+                            <div style={{flex:1,background:'transparent'}}/>
+                            <div style={{flex:1,background:cellBg,display:'flex',alignItems:'center',justifyContent:'center'}}>
+                              <span style={{fontSize:7.5,fontWeight:800,color:'white',letterSpacing:.02}}>PM</span>
+                            </div>
+                          </div>
+                        )}
+                        {isFull && (
+                          <div style={{position:'absolute',inset:0,background:cellBg}}/>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div style={{marginTop:10,fontSize:11,color:'#aaa',display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:6}}>
+        <span style={{fontSize:11.5,color:'#555'}}>
+          {ACTIVIDADES_CIERRE.length} actividades · {ACTIVIDADES_CIERRE.filter(a=>a.bold).length} críticas
+        </span>
+        <span style={{fontFamily:'monospace'}}>Control de Gestión · v4</span>
+      </div>
+    </div>
+  );
+}
+
 // ─────────────────────────────────────────────
 // HELPERS TARJETAS
 // ─────────────────────────────────────────────
@@ -1835,16 +2295,20 @@ function getISOWeek(date) {
   const yearStart = new Date(d.getFullYear(),0,1);
   return `${d.getFullYear()}-W${Math.ceil((((d-yearStart)/86400000)+1)/7).toString().padStart(2,'0')}`;
 }
+// Lunes de una semana ISO: la semana 1 es la que contiene el 4 de enero
+function getLunesISO(isoWeek) {
+  const [year, wk] = isoWeek.split('-W').map(Number);
+  const d = new Date(year, 0, 4);
+  d.setDate(d.getDate() - ((d.getDay()||7)-1) + (wk-1)*7);
+  return d;
+}
 function getSemanaLabel(isoWeek) {
-  const [year, wk] = isoWeek.split('-W');
-  const d = new Date(year);
-  d.setDate(d.getDate() + (parseInt(wk)-1)*7 + 1 - d.getDay());
+  const d = getLunesISO(isoWeek);
   return `Semana del ${d.getDate()}/${d.getMonth()+1}`;
 }
 function getViernes(isoWeek) {
-  const [year, wk] = isoWeek.split('-W');
-  const d = new Date(year);
-  d.setDate(d.getDate() + (parseInt(wk)-1)*7 + 5 - d.getDay());
+  const d = getLunesISO(isoWeek);
+  d.setDate(d.getDate()+4);
   return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
 }
 
@@ -2431,15 +2895,14 @@ function TaskModal({task, comments, currentUser, onClose, onSave, onDelete, onDu
   const [confirmDel, setConfirmDel] = useState(false);
   const [showRecurr, setShowRecurr] = useState(false);
   const [recurrType, setRecurrType] = useState("semanal");
-  const [recurrHasta, setRecurrHasta] = useState("2026-12-31");
+  const [recurrHasta, setRecurrHasta] = useState(`${anioDe(task.month||7)}-12-31`);
   const [recurrPreview, setRecurrPreview] = useState([]);
   const [recurrDiaHabil, setRecurrDiaHabil] = useState(1);
 
   const MESES_SHORT = ["","Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
   const DIAS_SHORT  = ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
 
-  const FERIADOS_SET = new Set(["2026-07-16","2026-08-15","2026-09-18","2026-09-19","2026-10-12","2026-10-31","2026-11-01","2026-12-08","2026-12-25"]);
-  function isHabilDate(d) { return d.getDay()!==0 && d.getDay()!==6 && !FERIADOS_SET.has(d.toISOString().split('T')[0]); }
+  function isHabilDate(d) { return d.getDay()!==0 && d.getDay()!==6 && !isFeriado(mesNumDe(d), d.getDate()); }
 
   function getNthHabil(year, month, n) {
     const d = new Date(year, month-1, 1);
@@ -2455,8 +2918,8 @@ function TaskModal({task, comments, currentUser, onClose, onSave, onDelete, onDu
     const t = tipo || recurrType;
     const h = hasta || recurrHasta;
     const nth = diaHabil || recurrDiaHabil;
-    const base = new Date(2026, draft.month-1, draft.day);
-    const hastaDate = new Date(h);
+    const base = new Date(ANIO_BASE, draft.month-1, draft.day);
+    const hastaDate = new Date(h+"T23:59:59"); // incluye el último día
     const fechas = [];
     if(t==="semanal") {
       const d = new Date(base); d.setDate(d.getDate()+7);
@@ -2465,7 +2928,7 @@ function TaskModal({task, comments, currentUser, onClose, onSave, onDelete, onDu
         d.setDate(d.getDate()+7);
       }
     } else {
-      let m = draft.month+1, y = 2026;
+      let m = mesCalendario(draft.month)+1, y = anioDe(draft.month);
       while(true) {
         if(m>12){m=1;y++;}
         const nd = getNthHabil(y, m, nth);
@@ -2501,7 +2964,7 @@ function TaskModal({task, comments, currentUser, onClose, onSave, onDelete, onDu
         {/* Header */}
         <div style={{padding: mob?"12px 16px 10px":"14px 18px 10px",borderBottom:"1px solid #ebebeb",display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
           <div>
-            <div style={{fontSize:9.5,fontFamily:"monospace",fontWeight:700,letterSpacing:.1,textTransform:"uppercase",color:"#999",marginBottom:3}}>Día {task.day} · {MONTHS.find(mx=>mx.num===task.month)?.label} 2026</div>
+            <div style={{fontSize:9.5,fontFamily:"monospace",fontWeight:700,letterSpacing:.1,textTransform:"uppercase",color:"#999",marginBottom:3}}>Día {task.day} · {MONTHS.find(mx=>mx.num===task.month)?.label} {anioDe(task.month)}</div>
             <div style={{fontSize:mob?14:15,fontWeight:800,color:"#1a2f63",lineHeight:1.2}}>{draft.title}</div>
           </div>
           <button onClick={onClose} style={{background:"#f5f5f5",border:"none",borderRadius:6,width:28,height:28,cursor:"pointer",fontSize:16,color:"#666",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>×</button>
@@ -2553,7 +3016,7 @@ function TaskModal({task, comments, currentUser, onClose, onSave, onDelete, onDu
                       <div style={{fontSize:10,color:"#aaa",marginBottom:4}}>Mes</div>
                       <select value={draft.month||7} onChange={e=>setDraft(d=>({...d,month:parseInt(e.target.value)}))}
                         style={{width:"100%",padding:mob?"10px 12px":"6px 10px",border:"1.5px solid #e0e0e0",borderRadius:7,fontSize:mob?16:13,background:"white",cursor:"pointer"}}>
-                        {MONTHS.map(m=><option key={m.num} value={m.num}>{m.label}</option>)}
+                        {MONTHS.map(m=><option key={m.num} value={m.num}>{m.label} {m.year}</option>)}
                       </select>
                     </div>
                     <div style={{flex:1,minWidth:120}}>
@@ -2564,7 +3027,7 @@ function TaskModal({task, comments, currentUser, onClose, onSave, onDelete, onDu
                       </select>
                     </div>
                   </div>
-                ) : <div style={{fontSize:13}}>Mes {draft.month} · Día {draft.day}</div>}
+                ) : <div style={{fontSize:13}}>{MONTHS.find(m=>m.num===draft.month)?.label} {anioDe(draft.month)} · Día {draft.day}</div>}
               </Field>
               <Field label="Tipo">
                 {canEdit ? (
@@ -2603,7 +3066,7 @@ function TaskModal({task, comments, currentUser, onClose, onSave, onDelete, onDu
                       <div>
                         <div style={{fontSize:10,fontWeight:700,color:"#aaa",textTransform:"uppercase",letterSpacing:.07,marginBottom:6}}>Frecuencia</div>
                         <div style={{display:"flex",gap:8}}>
-                          {[{id:"semanal",label:`📅 Semanal (cada ${DIAS_SHORT[new Date(2026,draft.month-1,draft.day).getDay()]})`},
+                          {[{id:"semanal",label:`📅 Semanal (cada ${DIAS_SHORT[new Date(ANIO_BASE,draft.month-1,draft.day).getDay()]})`},
                             {id:"mensual",label:`📆 Mensual (día hábil fijo)`}].map(f=>(
                             <button key={f.id} onClick={()=>{setRecurrType(f.id);calcRecurr(f.id,recurrHasta);}}
                               style={{flex:1,padding:"8px 6px",borderRadius:8,border:`2px solid ${recurrType===f.id?"#1a2f63":"#e0e0e0"}`,
@@ -2642,7 +3105,7 @@ function TaskModal({task, comments, currentUser, onClose, onSave, onDelete, onDu
                         <div style={{fontSize:10,fontWeight:700,color:"#aaa",textTransform:"uppercase",letterSpacing:.07,marginBottom:6}}>Repetir hasta</div>
                         <input type="date" value={recurrHasta}
                           onChange={e=>{setRecurrHasta(e.target.value);calcRecurr(recurrType,e.target.value,recurrDiaHabil);}}
-                          min="2026-07-01" max="2026-12-31"
+                          min="2026-07-01" max="2027-12-31"
                           style={{padding:"7px 10px",border:"1.5px solid #c0d0f0",borderRadius:7,fontSize:mob?16:13,fontFamily:"inherit",outline:"none"}}/>
                       </div>
 
@@ -2720,7 +3183,7 @@ function TaskModal({task, comments, currentUser, onClose, onSave, onDelete, onDu
                     ...draft,
                     id: `t_rec_${Date.now()}_${d.getTime()}`,
                     day: d.getDate(),
-                    month: d.getMonth()+1,
+                    month: mesNumDe(d),
                     fixed: false,
                     status: "pendiente",
                   };
@@ -2760,7 +3223,7 @@ function PastDaysBlock({days, month, monthTasks, comments, currentUser, setActiv
         style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"7px 12px",background:"#edecea",border:"1px solid #d0cdc8",borderRadius:expanded?"8px 8px 0 0":8,cursor:"pointer",textAlign:"left",marginBottom:0}}>
         <span style={{fontSize:11,fontFamily:"monospace",fontWeight:700,color:"#888"}}>{expanded?"▲":"▼"}</span>
         <span style={{fontSize:12,fontWeight:700,color:"#888"}}>
-          Días pasados ({days[0]}–{days[days.length-1]} de {["","Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"][month]})
+          Días pasados ({days[0]}–{days[days.length-1]} de {["","Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"][mesCalendario(month)]})
         </span>
         <span style={{marginLeft:"auto",fontSize:11,color:"#aaa",fontWeight:500}}>
           {days.length} días · {totalTasks} tareas
@@ -2967,7 +3430,7 @@ function LoginScreen({users, onLogin}) {
       <div style={{background:"white",borderRadius:14,padding:mob?24:32,maxWidth:400,width:"100%",boxShadow:"0 20px 60px rgba(0,0,0,.3)"}}>
         <div style={{textAlign:"center",marginBottom:mob?20:24}}>
           <div style={{fontSize:32,marginBottom:8}}>⛏️</div>
-          <div style={{fontSize:10,fontFamily:"monospace",fontWeight:700,letterSpacing:.15,textTransform:"uppercase",color:"#aaa",marginBottom:7}}>Control de Gestión · 2026</div>
+          <div style={{fontSize:10,fontFamily:"monospace",fontWeight:700,letterSpacing:.15,textTransform:"uppercase",color:"#aaa",marginBottom:7}}>Control de Gestión · {new Date().getFullYear()}</div>
           <div style={{fontSize:mob?18:20,fontWeight:800,color:"#1a2f63"}}>Planificación del equipo</div>
           <div style={{fontSize:12.5,color:"#999",marginTop:6}}>Selecciona tu nombre para continuar</div>
         </div>
@@ -2984,7 +3447,7 @@ function LoginScreen({users, onLogin}) {
           ))}
         </div>
         <div style={{marginTop:16,fontSize:11,color:"#ccc",textAlign:"center",lineHeight:1.5}}>
-          Datos compartidos en tiempo real · RedSalud 2026
+          Datos compartidos en tiempo real · RedSalud {new Date().getFullYear()}
         </div>
       </div>
     </div>
