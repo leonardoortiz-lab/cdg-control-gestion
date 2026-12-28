@@ -1,29 +1,112 @@
 name: Recordatorio Semanal CdG
 
+# Objetivo: enviar el correo los lunes a las 8:30, hora de Chile.
+# GitHub atrasa las tareas programadas (en oct–dic 2026, entre 6 y 13 horas).
+# Por eso se programan varias partidas desde el domingo:
+#   - las que parten antes del lunes a las 3:00 terminan sin hacer nada
+#   - las que parten entre 3:00 y 8:30 esperan hasta las 8:30
+#   - la primera que llega marca el día con una etiqueta (correo-AAAA-MM-DD) y envía;
+#     las demás ven la etiqueta y terminan, así el correo sale una sola vez
 on:
   schedule:
-    # Lunes 11:00 UTC = 8:00am Chile (UTC-3)
-    - cron: '0 11 * * 1'
-  workflow_dispatch: # permite correrlo manualmente
+    - cron: '17 15-23/2 * * 0' # domingo, cada 2 horas (UTC)
+    - cron: '17 1-11/2 * * 1'  # lunes, cada 2 horas (UTC)
+  workflow_dispatch: # correrlo manualmente envía el correo de inmediato
+
+permissions:
+  contents: write # crear la etiqueta del día
+  actions: write  # paso "Mantener activo"
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
 
 jobs:
   send-reminder:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     steps:
+      # GitHub desactiva las tareas programadas tras 60 días sin cambios en el repositorio
+      - name: Mantener activo
+        continue-on-error: true
+        run: gh api -X PUT "repos/$REPO/actions/workflows/weekly-reminder.yml/enable"
+
+      - name: Decidir si corresponde
+        id: decidir
+        env:
+          EVENTO: ${{ github.event_name }}
+        run: |
+          export TZ=America/Santiago
+          ahora=$(date +%s)
+          hoy=$(date -d "@$ahora" +%F)
+          echo "hoy=$hoy" >> "$GITHUB_OUTPUT"
+          enviar=si
+          if [ "$EVENTO" = "schedule" ]; then
+            if [ "$(date -d "@$ahora" +%u)" != "1" ] || [ "$ahora" -lt "$(date -d "$hoy 03:00" +%s)" ]; then
+              echo "Aún no es lunes después de las 3:00: otra partida se encarga"
+              enviar=no
+            elif gh api "repos/$REPO/git/ref/tags/correo-$hoy" >/dev/null 2>&1; then
+              echo "El correo de hoy ya se envió"
+              enviar=no
+            fi
+          fi
+          echo "enviar=$enviar" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
+        if: steps.decidir.outputs.enviar == 'si'
         uses: actions/checkout@v4
 
       - name: Setup Node.js
+        if: steps.decidir.outputs.enviar == 'si'
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
       - name: Instalar dependencias
+        if: steps.decidir.outputs.enviar == 'si'
         run: npm install --no-save nodemailer puppeteer
 
-      - name: Enviar recordatorio semanal
+      - name: Esperar hasta las 8:30 (hora de Chile)
+        if: steps.decidir.outputs.enviar == 'si' && github.event_name == 'schedule'
         env:
+          HOY: ${{ steps.decidir.outputs.hoy }}
+        run: |
+          falta=$(( $(TZ=America/Santiago date -d "$HOY 08:30" +%s) - $(date +%s) ))
+          if [ "$falta" -gt 0 ]; then
+            echo "Faltan $falta segundos para las 8:30"
+            sleep "$falta"
+          fi
+
+      - name: Enviar recordatorio semanal
+        if: steps.decidir.outputs.enviar == 'si'
+        env:
+          HOY: ${{ steps.decidir.outputs.hoy }}
+          EVENTO: ${{ github.event_name }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_PASS: ${{ secrets.GMAIL_PASS }}
           SB_KEY: ${{ secrets.SB_KEY }}
-        run: node .github/scripts/send-reminder.js
+        run: |
+          # Crear la etiqueta es "todo o nada": solo una partida lo logra
+          if ! resp=$(gh api "repos/$REPO/git/refs" -f ref="refs/tags/correo-$HOY" -f sha="$GITHUB_SHA" 2>&1); then
+            if ! echo "$resp" | grep -qi "already exists"; then
+              echo "No se pudo crear la etiqueta: $resp"
+              exit 1
+            elif [ "$EVENTO" = "schedule" ]; then
+              echo "Otra partida ya envió el correo de hoy"
+              exit 0
+            fi
+          fi
+          for intento in 1 2 3; do
+            if node .github/scripts/send-reminder.js; then
+              # Borrar etiquetas de semanas anteriores
+              gh api "repos/$REPO/git/matching-refs/tags/correo-" --jq '.[].ref' | grep -v "correo-$HOY" | while read -r ref; do
+                gh api -X DELETE "repos/$REPO/git/$ref" || true
+              done || true
+              exit 0
+            fi
+            echo "Falló el intento $intento"
+            sleep 60
+          done
+          # Liberar el día para poder reintentar
+          gh api -X DELETE "repos/$REPO/git/refs/tags/correo-$HOY" || true
+          exit 1
